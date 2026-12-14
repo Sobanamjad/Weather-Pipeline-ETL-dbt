@@ -10,4 +10,4 @@ FROM
 GROUP BY
     DATE(time)
 ORDER BY
-    weather_date
+    weather_data
