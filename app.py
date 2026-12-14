@@ -9,11 +9,19 @@ params = {
     "hourly": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m",
     "timezone": "Asia/Karachi",
 }
-# ?latitude=52.52&longitude=13.41&current=temperature_2m&hourly=temperature_2m"
 
-response = requests.get(url, params=params)
+response = requests.get(url, params=params, timeout=30)
+
+if response.status_code != 200:
+    print(f" API Error: {response.status_code}")
+    exit(1)
 
 data = response.json()
 
-df = pd.DataFrame(data)
-print(df)
+if "hourly" not in data:
+    print(" API response missing 'hourly' data")
+    exit(1)
+
+df = pd.DataFrame(data["hourly"])
+print(f"Fetched {len(df)} weather records")
+print(df.head())
