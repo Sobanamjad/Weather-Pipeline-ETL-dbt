@@ -1,0 +1,53 @@
+name: Weather ETL Pipeline
+
+on:
+  schedule:
+    # Roz raat 12:00 UTC (Pakistan time 5:00 AM)
+    - cron: '0 0 * * *'
+  workflow_dispatch:  # Manual trigger ke liye
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas requests sqlalchemy "psycopg[binary]" python-dotenv
+          pip install dbt-postgres
+
+      - name: Run Python ETL script
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python etl_pipeline.py
+
+      - name: Set up dbt profiles
+        run: |
+          mkdir -p ~/.dbt
+          echo "weather_dbt:" > ~/.dbt/profiles.yml
+          echo "  outputs:" >> ~/.dbt/profiles.yml
+          echo "    dev:" >> ~/.dbt/profiles.yml
+          echo "      type: postgres" >> ~/.dbt/profiles.yml
+          echo "      host: ${{ secrets.DB_HOST }}" >> ~/.dbt/profiles.yml
+          echo "      port: 5432" >> ~/.dbt/profiles.yml
+          echo "      user: ${{ secrets.DB_USER }}" >> ~/.dbt/profiles.yml
+          echo "      pass: ${{ secrets.DB_PASSWORD }}" >> ~/.dbt/profiles.yml
+          echo "      dbname: ${{ secrets.DB_NAME }}" >> ~/.dbt/profiles.yml
+          echo "      schema: public" >> ~/.dbt/profiles.yml
+          echo "      threads: 1" >> ~/.dbt/profiles.yml
+          echo "      sslmode: require" >> ~/.dbt/profiles.yml
+          echo "  target: dev" >> ~/.dbt/profiles.yml
+
+      - name: Run dbt models
+        run: |
+          cd weather_dbt
+          dbt run
+          dbt test
